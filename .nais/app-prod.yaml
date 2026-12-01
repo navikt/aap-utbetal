@@ -11,6 +11,9 @@ metadata:
 
 spec:
     image: {{image}}
+    replicas:
+        min: 2
+        max: 2
     strategy:
         type: RollingUpdate
     port: 8080
