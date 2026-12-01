@@ -55,7 +55,7 @@ class UtførMigreringServiceTest {
         }
 
         dataSource.transaction { connection ->
-            UtførMigreringService(dataSource, utbetalingKlient).utførMigrering(connection, saksnummer, dryRun = false)
+            UtførMigreringService(utbetalingKlient).utførMigrering(connection, saksnummer, dryRun = false)
 
             assertThat(MeldeperiodeUtbetalingMappingRepository(connection).hentMeldeperiodeUtbetalingMapping(sakUtbetalingId)).isEmpty()
             assertThat(GjeldendeAvventPeriodeRepository(connection).hentGjeldendeAvventPeriode(sakUtbetalingId)).isNull()
@@ -69,7 +69,7 @@ class UtførMigreringServiceTest {
 
         assertThatExceptionOfType(IllegalArgumentException::class.java).isThrownBy {
             dataSource.transaction { connection ->
-                UtførMigreringService(dataSource, utbetalingKlient).utførMigrering(connection, saksnummer, dryRun = false)
+                UtførMigreringService(utbetalingKlient).utførMigrering(connection, saksnummer, dryRun = false)
             }
         }
     }
@@ -89,7 +89,7 @@ class UtførMigreringServiceTest {
         }
 
         dataSource.transaction { connection ->
-            UtførMigreringService(dataSource, utbetalingKlient).utførMigrering(connection, saksnummer, dryRun = true)
+            UtførMigreringService(utbetalingKlient).utførMigrering(connection, saksnummer, dryRun = true)
 
             assertThat(MeldeperiodeUtbetalingMappingRepository(connection).hentMeldeperiodeUtbetalingMapping(sakUtbetalingId)).isEmpty()
             assertThat(GjeldendeAvventPeriodeRepository(connection).hentGjeldendeAvventPeriode(sakUtbetalingId)).isNull()
@@ -111,7 +111,7 @@ class UtførMigreringServiceTest {
         }
 
         dataSource.transaction { connection ->
-            UtførMigreringService(dataSource, utbetalingKlient).utførMigrering(connection, saksnummer, dryRun = false)
+            UtførMigreringService(utbetalingKlient).utførMigrering(connection, saksnummer, dryRun = false)
         }
 
         dataSource.transaction(readOnly = true) { connection ->
@@ -138,7 +138,7 @@ class UtførMigreringServiceTest {
 
         assertThatExceptionOfType(IllegalStateException::class.java).isThrownBy {
             dataSource.transaction { connection ->
-                UtførMigreringService(dataSource, utbetalingKlient).utførMigrering(connection, saksnummer, dryRun = false)
+                UtførMigreringService(utbetalingKlient).utførMigrering(connection, saksnummer, dryRun = false)
             }
         }.withMessageContaining("bekreftet")
     }
@@ -165,7 +165,7 @@ class UtførMigreringServiceTest {
         }
 
         dataSource.transaction { connection ->
-            UtførMigreringService(dataSource, utbetalingKlient).utførMigrering(connection, saksnummer, dryRun = false)
+            UtførMigreringService(utbetalingKlient).utførMigrering(connection, saksnummer, dryRun = false)
         }
 
         dataSource.transaction(readOnly = true) { connection ->
@@ -179,7 +179,9 @@ class UtførMigreringServiceTest {
 
     @Test
     fun `Returnerer tomt resultat dersom ingen saker til migrering`() {
-        val resultat = UtførMigreringService(dataSource, utbetalingKlient).utførMigrering(maxAntall = 10, dryRun = true)
+        val resultat = dataSource.transaction { connection ->
+            UtførMigreringService(utbetalingKlient).opprettMigreringsjobber(connection, maxAntall = 10, dryRun = true)
+        }
 
         assertThat(resultat.migrerteSaker).isEmpty()
         assertThat(resultat.feiledeMigreringer).isEmpty()
@@ -198,29 +200,11 @@ class UtførMigreringServiceTest {
             }
         }
 
-        val resultat = UtførMigreringService(dataSource, utbetalingKlient).utførMigrering(maxAntall = 2, dryRun = false)
-
-        assertThat(resultat.migrerteSaker).hasSize(2)
-    }
-
-    @Test
-    fun `Sak med feil havner ikke i migrerteSaker`() {
-        val saksnummer = Saksnummer("BATCH-FEIL")
-        dataSource.transaction { connection ->
-            val sakUtbetalingId = opprettSakUtbetaling(connection, saksnummer)
-            val behandlingRef = UUID.randomUUID()
-            val tyId = opprettTilkjentYtelse(connection, saksnummer, behandlingRef)
-            opprettUtbetaling(
-                connection, saksnummer, behandlingRef, tyId, sakUtbetalingId,
-                status = UtbetalingStatus.OPPRETTET,
-                perioder = listOf()
-            )
+        val resultat = dataSource.transaction { connection ->
+            UtførMigreringService(utbetalingKlient).opprettMigreringsjobber(connection, maxAntall = 2, dryRun = false)
         }
 
-        val resultat = UtførMigreringService(dataSource, utbetalingKlient).utførMigrering(maxAntall = 10, dryRun = false)
-
-        assertThat(resultat.migrerteSaker).doesNotContain(saksnummer)
-        assertThat(resultat.feiledeMigreringer).contains(saksnummer)
+        assertThat(resultat.migrerteSaker).hasSize(2)
     }
 
     // ── Hjelpefunksjoner ─────────────────────────────────────────────────────

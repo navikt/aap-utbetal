@@ -1,10 +1,12 @@
 package no.nav.aap.utbetal.utbetaling
 
+import io.ktor.server.config.configLoaders
 import no.nav.aap.behandlingsflyt.kontrakt.sak.Saksnummer
 import no.nav.aap.komponenter.dbconnect.DBConnection
 import no.nav.aap.motor.FlytJobbRepository
 import no.nav.aap.motor.JobbInput
 import no.nav.aap.utbetal.kodeverk.AvventÅrsak
+import no.nav.aap.utbetal.server.prosessering.gammelt_grensesnitt.MigrerSakUtfører
 import no.nav.aap.utbetal.server.prosessering.gammelt_grensesnitt.OpprettUtbetalingUtfører
 import no.nav.aap.utbetal.server.prosessering.nytt_grensesnitt.OpprettUtbetalingsmeldingUtfører
 import no.nav.aap.utbetal.server.prosessering.gammelt_grensesnitt.OverførTilØkonomiJobbUtfører
@@ -38,6 +40,14 @@ class UtbetalingJobbService(private val connection: DBConnection) {
         if (overførUtbetalingTidspunkt != null) {
             jobbInput.medNesteKjøring(overførUtbetalingTidspunkt)
         }
+        FlytJobbRepository(connection).leggTil(jobbInput)
+    }
+
+    fun migrerSakJobb(sakUtbetalingId: Long, saksnummer: String) {
+        log.info("Oppretter jobb for å migrere en sak til nytt utbetalingsgrensesnitt: $saksnummer")
+        val jobbInput = JobbInput(MigrerSakUtfører)
+            .forSak(sakUtbetalingId)
+            .medParameter("saksnummer", saksnummer)
         FlytJobbRepository(connection).leggTil(jobbInput)
     }
 
