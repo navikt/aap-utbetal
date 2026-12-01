@@ -17,7 +17,7 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     versionCatalogs {
         create("kelvinLibs") {
-            from("no.nav.aap.kelvin:version-catalog:3.0.3")
+            from("no.nav.aap.kelvin:version-catalog:3.0.5")
         }
     }
     repositories {
