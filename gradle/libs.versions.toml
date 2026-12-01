@@ -1,7 +1,7 @@
 [versions]
-komponenter = "3.0.3"
-behandlingsflyt = "0.0.678"
-tilgang = "1.0.244"
+komponenter = "3.0.5"
+behandlingsflyt = "0.0.686"
+tilgang = "1.0.247"
 kotlin = "2.4.21"
 nocommons = "0.17.0"
 
