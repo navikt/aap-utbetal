@@ -44,11 +44,15 @@ class UtbetalingJobbService(private val connection: DBConnection) {
     }
 
     fun migrerSakJobb(sakUtbetalingId: Long, saksnummer: String) {
+        val flytJobbRepo = FlytJobbRepository(connection)
         log.info("Oppretter jobb for å migrere en sak til nytt utbetalingsgrensesnitt: $saksnummer")
         val jobbInput = JobbInput(MigrerSakUtfører)
             .forSak(sakUtbetalingId)
             .medParameter("saksnummer", saksnummer)
-        FlytJobbRepository(connection).leggTil(jobbInput)
+        val finnesJobbPåSakFraFør = flytJobbRepo.hentJobberForSak(sakUtbetalingId).any {it.type() == jobbInput.type()}
+        if (!finnesJobbPåSakFraFør) {
+            flytJobbRepo.leggTil(jobbInput)
+        }
     }
 
     //
