@@ -25,16 +25,17 @@ fun NormalOpenAPIRoute.migrering(dataSource: DataSource, prometheus: PrometheusM
     route("/migrering").authorizedPost<Unit, MigreringsresultatDto, MigreringDto>(harDriftsRolleConfig) { _, dto ->
         prometheus.httpCallCounter("/migrering").increment()
         log.info("Migrering kalt med maxAntall: {}, dryRun: {}", dto.maxAntall, dto.dryRun)
-        val migreringsresultat = UtførMigreringService(dataSource, UtbetalingRestKlient).utførMigrering(dto.maxAntall, dto.dryRun)
+        val migreringsresultat = dataSource.transaction { connection ->
+            UtførMigreringService(UtbetalingRestKlient).opprettMigreringsjobber(connection, dto.maxAntall, dto.dryRun)
+        }
         log.info("Migrering fullført. Migrerte saker: {}, Feilede migreringer: {}", migreringsresultat.migrerteSaker, migreringsresultat.feiledeMigreringer)
         respond(
             response = MigreringsresultatDto(
-                migrerteSaker = migreringsresultat.migrerteSaker .map { it.toString() },
-                feiledeMigreringer = migreringsresultat.feiledeMigreringer . map { it.toString() }
+                migrerteSaker = migreringsresultat.migrerteSaker.map { it.toString() },
+                feiledeMigreringer = migreringsresultat.feiledeMigreringer.map { it.toString() }
             )
         )
     }
-
 
 fun NormalOpenAPIRoute.migrerSak(dataSource: DataSource, prometheus: PrometheusMeterRegistry) =
 
@@ -43,7 +44,7 @@ fun NormalOpenAPIRoute.migrerSak(dataSource: DataSource, prometheus: PrometheusM
         log.info("Migrering kalt for saksnummer: ${dto.saksnummer}, dryRun: ${dto.dryRun}")
         val migrert = dataSource.transaction { connection ->
             try {
-                UtførMigreringService(dataSource, UtbetalingRestKlient).utførMigrering(connection, Saksnummer(dto.saksnummer), dto.dryRun)
+                UtførMigreringService(UtbetalingRestKlient).utførMigrering(connection, Saksnummer(dto.saksnummer), dto.dryRun)
                 true
             } catch (e: Exception) {
                 log.error("Migrering feilet med feilmelding: ${e.message}", e)

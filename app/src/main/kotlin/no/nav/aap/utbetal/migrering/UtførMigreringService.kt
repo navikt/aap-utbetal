@@ -28,6 +28,7 @@ import no.nav.aap.utbetal.utbetaling.UtbetalingsmeldingRepository
 import no.nav.aap.utbetal.kodeverk.UtbetalingsmeldingType
 import no.nav.aap.utbetal.utbetaling.MeldeperiodeUtbetalingIdMap
 import no.nav.aap.utbetal.utbetaling.MeldeperiodeUtbetalingIdMapping
+import no.nav.aap.utbetal.utbetaling.UtbetalingJobbService
 import no.nav.aap.utbetaling.UtbetalingStatus
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
@@ -42,11 +43,12 @@ data class Migreringsresultat(
     val feiledeMigreringer: List<Saksnummer>
 )
 
-class UtførMigreringService(private val dataSource: DataSource, private val utbetalingKlient: UtbetalingKlient) {
+class UtførMigreringService(private val utbetalingKlient: UtbetalingKlient) {
 
     private val log: Logger = LoggerFactory.getLogger(javaClass)
 
-    fun utførMigrering(maxAntall: Int, dryRun: Boolean = true): Migreringsresultat {
+    @Deprecated("Skal ikke brukes lengre. Lar den ligge til migrering er ferdig.")
+    fun utførMigrering( dataSource: DataSource, maxAntall: Int, dryRun: Boolean = true): Migreringsresultat {
         val (resultat, duration) = measureTimedValue {
             val sakerTilMigrering = dataSource.transaction(readOnly = true) { connection ->
                 SakUtbetalingRepository(connection).hentSakerForMigrering(maxAntall)
@@ -74,6 +76,17 @@ class UtførMigreringService(private val dataSource: DataSource, private val utb
         }
         log.info("Migrering av ${resultat.migrerteSaker.size} saker fullført på ${duration.inWholeSeconds} sekunder. Feilede migreringer: ${resultat.feiledeMigreringer.size}")
         return resultat
+    }
+
+    fun opprettMigreringsjobber(connection: DBConnection, maxAntall: Int, dryRun: Boolean = true): Migreringsresultat {
+        val sakerTilMigrering = SakUtbetalingRepository(connection).hentSakerForMigrering(maxAntall)
+        val utbetalingJobbService = UtbetalingJobbService(connection)
+        if (!dryRun) {
+            sakerTilMigrering.forEach { sakUtbetaling ->
+                utbetalingJobbService.migrerSakJobb(sakUtbetalingId = sakUtbetaling.id!!, saksnummer = sakUtbetaling.saksnummer.toString())
+            }
+        }
+        return Migreringsresultat(sakerTilMigrering.map {it.saksnummer}, emptyList()) // Returnerer tom liste siden vi ikke har feilede migrering nå
     }
 
     fun utførMigrering(connection: DBConnection, saksnummer: Saksnummer, dryRun: Boolean) {
