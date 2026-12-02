@@ -1,6 +1,7 @@
 package no.nav.aap.utbetal.server.prosessering
 
 import no.nav.aap.motor.JobbSpesifikasjon
+import no.nav.aap.utbetal.server.prosessering.gammelt_grensesnitt.MigrerSakUtfører
 import no.nav.aap.utbetal.server.prosessering.gammelt_grensesnitt.OpprettUtbetalingUtfører
 import no.nav.aap.utbetal.server.prosessering.gammelt_grensesnitt.OverførTilØkonomiJobbUtfører
 import no.nav.aap.utbetal.server.prosessering.gammelt_grensesnitt.SjekkKvitteringFraØkonomiUtfører
@@ -18,6 +19,7 @@ object ProsesseringsJobber {
             OpprettUtbetalingUtfører,
             OverførTilØkonomiJobbUtfører,
             SjekkKvitteringFraØkonomiUtfører,
+            MigrerSakUtfører,
             //Nytt grensesnitt for utbetalinger
             OpprettUtbetalingsmeldingUtfører,
             SendUtbetalingsmeldingUtfører,
