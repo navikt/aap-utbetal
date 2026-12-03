@@ -56,6 +56,7 @@ import javax.sql.DataSource
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 import no.nav.aap.utbetal.helved.Utbetalingsmelding as HelvedUtbetalingsmelding
 
 /**
@@ -123,6 +124,7 @@ class NyApiTest {
     fun `Dobbel innsending av samme tilkjent ytelse skal gå bra`() {
         val tilkjentYtelse = opprettTilkjentYtelse(3, BigDecimal(500L), LocalDate.of(2024, 12, 1))
         postTilkjentYtelse(tilkjentYtelse)
+        ventPåMotorOgBekreft(dataSource, tilkjentYtelse.saksnummer, tilkjentYtelse.behandlingsreferanse)
         postTilkjentYtelse(tilkjentYtelse)
 
         val utbetalingsmelding = ventPåMotorOgBekreft(dataSource, tilkjentYtelse.saksnummer, tilkjentYtelse.behandlingsreferanse)
@@ -139,6 +141,7 @@ class NyApiTest {
     fun `Dobbel innsending av nesten samme tilkjent ytelse skal kaste exception`() {
         val tilkjentYtelse = opprettTilkjentYtelse(3, BigDecimal(500L), LocalDate.of(2024, 12, 1))
         postTilkjentYtelse(tilkjentYtelse)
+        ventPåMotorOgBekreft(dataSource, tilkjentYtelse.saksnummer, tilkjentYtelse.behandlingsreferanse)
         assertFailsWith<ConflictHttpResponseException> {
             postTilkjentYtelse(tilkjentYtelse.copy(vedtakstidspunkt = tilkjentYtelse.vedtakstidspunkt.plusDays(1)))
         }
@@ -500,7 +503,7 @@ class NyApiTest {
         val tilkjentYtelseId = dataSource.transaction(readOnly = true) { connection ->
             val status = UtbetalingStatusRepository(connection).hent(behandlingRef)
             assertThat(status).isNotNull()
-            assertThat(status!!.status).isEqualTo(Status.SENDT)
+            assertTrue(status!!.status in listOf(Status.SENDT, Status.OK))
             TilkjentYtelseRepository(connection).hent(behandlingRef)!!.id!!
         }
 

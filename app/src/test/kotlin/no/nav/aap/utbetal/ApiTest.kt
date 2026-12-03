@@ -106,6 +106,9 @@ class ApiTest {
     fun `Dobbel innsending av samme tilkjent ytelse skal gå bra`() {
         val tilkjentYtelse = opprettTilkjentYtelse(3, BigDecimal(500L), LocalDate.of(2024, 12, 1))
         postTilkjentYtelse(tilkjentYtelse)
+
+        ventPåMotor(dataSource, tilkjentYtelse.saksnummer, tilkjentYtelse.behandlingsreferanse)
+
         postTilkjentYtelse(tilkjentYtelse)
 
         val uid = ventPåMotor(dataSource, tilkjentYtelse.saksnummer, tilkjentYtelse.behandlingsreferanse)
@@ -122,6 +125,7 @@ class ApiTest {
     fun `Dobbel innsending av nesten samme tilkjent ytelse skal kaste exception`() {
         val tilkjentYtelse = opprettTilkjentYtelse(3, BigDecimal(500L), LocalDate.of(2024, 12, 1))
         postTilkjentYtelse(tilkjentYtelse)
+        ventPåMotor(dataSource, tilkjentYtelse.saksnummer, tilkjentYtelse.behandlingsreferanse)
         assertFailsWith<ConflictHttpResponseException> {
             postTilkjentYtelse(tilkjentYtelse.copy(vedtakstidspunkt = tilkjentYtelse.vedtakstidspunkt.plusDays(1)))
         }

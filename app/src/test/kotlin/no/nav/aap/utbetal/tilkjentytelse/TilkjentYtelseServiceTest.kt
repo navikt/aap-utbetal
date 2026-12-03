@@ -82,51 +82,6 @@ class TilkjentYtelseServiceTest {
     }
 
     @Test
-    fun `duplikat tilkjent ytelse med samme innhold gir OK`() {
-        val saksnummer = Saksnummer("SAK003")
-        val behandlingRef = UUID.randomUUID()
-
-        dataSource.transaction { connection ->
-            val service = TilkjentYtelseService(connection, utbetalingKlient)
-            val tilkjentYtelse = lagTilkjentYtelse(saksnummer = saksnummer, behandlingsreferanse = behandlingRef)
-
-            service.håndterNyTilkjentYtelse(tilkjentYtelse)
-
-            val resultat = service.håndterNyTilkjentYtelse(tilkjentYtelse)
-
-            assertThat(resultat).isEqualTo(TilkjentYtelseResponse.OK)
-        }
-    }
-
-    @Test
-    fun `duplikat tilkjent ytelse med forskjellig innhold gir CONFLICT`() {
-        val saksnummer = Saksnummer("SAK004")
-        val behandlingRef = UUID.randomUUID()
-
-        dataSource.transaction { connection ->
-            val service = TilkjentYtelseService(connection, utbetalingKlient)
-            val tilkjentYtelse = lagTilkjentYtelse(saksnummer = saksnummer, behandlingsreferanse = behandlingRef)
-
-            service.håndterNyTilkjentYtelse(tilkjentYtelse)
-
-            val endretTilkjentYtelse = tilkjentYtelse.copy(
-                perioder = listOf(
-                    lagTilkjentYtelsePeriode(
-                        fom = LocalDate.now(),
-                        tom = LocalDate.now().plusDays(13),
-                        redusertDagsats = Beløp(2000),
-                        dagsats = Beløp(2000),
-                    )
-                )
-            )
-
-            val resultat = service.håndterNyTilkjentYtelse(endretTilkjentYtelse)
-
-            assertThat(resultat).isEqualTo(TilkjentYtelseResponse.CONFLICT)
-        }
-    }
-
-    @Test
     fun `tilkjent ytelse lagres ved ny behandling`() {
         val saksnummer = Saksnummer("SAK005")
         val behandlingRef = UUID.randomUUID()

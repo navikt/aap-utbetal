@@ -5,6 +5,7 @@ import no.nav.aap.behandlingsflyt.kontrakt.sak.Saksnummer
 import no.nav.aap.komponenter.dbconnect.DBConnection
 import no.nav.aap.motor.FlytJobbRepository
 import no.nav.aap.motor.JobbInput
+import no.nav.aap.motor.Prioritet
 import no.nav.aap.utbetal.kodeverk.AvventÅrsak
 import no.nav.aap.utbetal.server.prosessering.gammelt_grensesnitt.MigrerSakUtfører
 import no.nav.aap.utbetal.server.prosessering.gammelt_grensesnitt.OpprettUtbetalingUtfører
@@ -48,6 +49,7 @@ class UtbetalingJobbService(private val connection: DBConnection) {
         log.info("Oppretter jobb for å migrere en sak til nytt utbetalingsgrensesnitt: $saksnummer")
         val jobbInput = JobbInput(MigrerSakUtfører)
             .forSak(sakUtbetalingId)
+            .medPrioritet(Prioritet.BAKGRUNN)
             .medParameter("saksnummer", saksnummer)
         val finnesJobbPåSakFraFør = flytJobbRepo.hentJobberForSak(sakUtbetalingId).any {it.type() == jobbInput.type()}
         if (!finnesJobbPåSakFraFør) {
