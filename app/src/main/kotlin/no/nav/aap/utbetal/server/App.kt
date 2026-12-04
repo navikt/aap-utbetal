@@ -143,7 +143,8 @@ fun Application.motor(dataSource: DataSource, prometheus: MeterRegistry): Motor 
         dataSource = dataSource,
         antallKammer = ANTALL_WORKERS,
         prometheus = prometheus,
-        jobber = ProsesseringsJobber.alle()
+        jobber = ProsesseringsJobber.alle(),
+        enableV2 = {true},
     )
 
     dataSource.transaction { dbConnection ->
