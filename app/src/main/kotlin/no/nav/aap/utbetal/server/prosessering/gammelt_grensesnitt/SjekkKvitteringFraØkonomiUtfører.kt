@@ -6,7 +6,6 @@ import no.nav.aap.komponenter.miljo.Miljø
 import no.nav.aap.motor.Jobb
 import no.nav.aap.motor.JobbInput
 import no.nav.aap.motor.JobbUtfører
-import no.nav.aap.motor.cron.CronExpression
 import no.nav.aap.utbetal.klienter.helved.UtbetalingKlient
 import no.nav.aap.utbetal.klienter.helved.UtbetalingRestKlient
 import no.nav.aap.utbetal.utbetaling.KvitteringService
@@ -85,10 +84,6 @@ class SjekkKvitteringFraØkonomiUtfører(private val connection: DBConnection, p
             return "Sjekk kvittering fra økonomi"
         }
 
-        override fun cron(): CronExpression {
-            //Hvert 10. minutt hele døgnet
-            return CronExpression.create("0 0/10 * * * *")
-        }
     }
 
 }
