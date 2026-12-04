@@ -23,7 +23,7 @@ class SimuleringService(private val connection: DBConnection) {
         val sakUtbetaling = SakUtbetalingRepository(connection).hent(tilkjentYtelse.saksnummer)
 
         val meldeperiodeUtbetalingMap = if (sakUtbetaling != null) {
-            MeldeperiodeUtbetalingMappingRepository(connection).hentMeldeperiodeUtbetalingMapping(sakUtbetaling.id!!).toMutableMap()
+            MeldeperiodeUtbetalingMappingRepository(connection).hentMeldeperiodeUtbetalingMapping(sakUtbetaling.id).toMutableMap()
         } else {
             mutableMapOf()
         }

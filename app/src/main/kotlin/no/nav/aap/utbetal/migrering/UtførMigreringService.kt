@@ -83,7 +83,7 @@ class UtførMigreringService(private val utbetalingKlient: UtbetalingKlient) {
         val utbetalingJobbService = UtbetalingJobbService(connection)
         if (!dryRun) {
             sakerTilMigrering.forEach { sakUtbetaling ->
-                utbetalingJobbService.migrerSakJobb(sakUtbetalingId = sakUtbetaling.id!!, saksnummer = sakUtbetaling.saksnummer.toString())
+                utbetalingJobbService.migrerSakJobb(sakUtbetalingId = sakUtbetaling.id, saksnummer = sakUtbetaling.saksnummer.toString())
             }
         }
         return Migreringsresultat(sakerTilMigrering.map {it.saksnummer}, emptyList()) // Returnerer tom liste siden vi ikke har feilede migrering nå
@@ -147,7 +147,7 @@ class UtførMigreringService(private val utbetalingKlient: UtbetalingKlient) {
                     utbetalingsmeldingRepository.hent(tilkjentYtelse.behandlingsreferanse)
                         ?: utbetalingsmeldingRepository.lagre(
                             Utbetalingsmelding(
-                                sakUtbetalingId = sakUtbetaling.id!!,
+                                sakUtbetalingId = sakUtbetaling.id,
                                 tilkjentYtelseId = tilkjentYtelse.id!!,
                                 referanse = tilkjentYtelse.behandlingsreferanse,
                                 utbetalingsmeldingType = UtbetalingsmeldingType.MIGRERT_UTBETALING,
@@ -176,7 +176,7 @@ class UtførMigreringService(private val utbetalingKlient: UtbetalingKlient) {
     }
 
     private fun opprettGjeldendeAvventUtbetalingHistorikk(connection: DBConnection, sakUtbetaling: SakUtbetaling, dryRun: Boolean) {
-        val sakUtbetalingId = sakUtbetaling.id!!
+        val sakUtbetalingId = sakUtbetaling.id
         val avventHistorikk = UtbetalingRepository(connection).hentUtbetalingAvventHistorikk(sakUtbetaling.saksnummer)
         var gjeldendeAvventPeriode = avventHistorikk.firstOrNull()
         if (gjeldendeAvventPeriode != null) {
@@ -223,10 +223,10 @@ class UtførMigreringService(private val utbetalingKlient: UtbetalingKlient) {
                     meldeperiodeUtbetalingIdMappinger.add(MeldeperiodeUtbetalingIdMapping(periode, uid))
                 }
             }
-            meldeperiodeUtbetalingMappingRepository.lagreMeldeperiodeUtbetalingMapping(sakUtbetaling.id!!, meldeperiodeUtbetalingIdMappinger)
+            meldeperiodeUtbetalingMappingRepository.lagreMeldeperiodeUtbetalingMapping(sakUtbetaling.id, meldeperiodeUtbetalingIdMappinger)
         }
 
-        return meldeperiodeUtbetalingMappingRepository.hentMeldeperiodeUtbetalingMapping(sakUtbetaling.id!!)
+        return meldeperiodeUtbetalingMappingRepository.hentMeldeperiodeUtbetalingMapping(sakUtbetaling.id)
     }
 
 }

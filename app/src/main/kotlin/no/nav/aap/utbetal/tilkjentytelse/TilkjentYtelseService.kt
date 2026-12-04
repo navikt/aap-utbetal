@@ -87,7 +87,7 @@ class TilkjentYtelseService(private val connection: DBConnection, private val ut
     private fun sjekkOmDetFinnesAndreJobberForSammeSak(saksnummer: Saksnummer): Boolean {
         val sakUtbetaling = SakUtbetalingRepository(connection).hentMedLås(saksnummer)
         if (sakUtbetaling != null) {
-            val jobber = FlytJobbRepository(connection).hentJobberForSak(sakUtbetaling.id!!)
+            val jobber = FlytJobbRepository(connection).hentJobberForSak(sakUtbetaling.id)
             return jobber.isNotEmpty()
         }
         return false
@@ -168,7 +168,7 @@ class TilkjentYtelseService(private val connection: DBConnection, private val ut
         } else {
             val sakUtbetaling = sakUtbetalingRepo.hent(tilkjentYtelse.saksnummer)
             if (sakUtbetaling != null) {
-                sakUtbetaling.id!!
+                sakUtbetaling.id
             } else {
                 // Opprett SakUtbetaling dersom den ikke finnes.
                 sakUtbetalingRepo.lagre(tilkjentYtelse.saksnummer, migrertTilKafka)
