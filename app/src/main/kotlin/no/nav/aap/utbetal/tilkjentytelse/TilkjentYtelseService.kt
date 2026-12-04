@@ -1,7 +1,9 @@
 package no.nav.aap.utbetal.tilkjentytelse
 
+import no.nav.aap.behandlingsflyt.kontrakt.sak.Saksnummer
 import no.nav.aap.komponenter.dbconnect.DBConnection
 import no.nav.aap.komponenter.verdityper.Beløp
+import no.nav.aap.motor.FlytJobbRepository
 import no.nav.aap.utbetal.klienter.helved.UtbetalingKlient
 import no.nav.aap.utbetal.migrering.SjekkMigreringService
 import no.nav.aap.utbetal.trekk.TrekkPostering
@@ -42,6 +44,10 @@ class TilkjentYtelseService(private val connection: DBConnection, private val ut
     private val log: Logger = LoggerFactory.getLogger(javaClass)
 
     fun håndterNyTilkjentYtelse(tilkjentYtelse: TilkjentYtelse): TilkjentYtelseResponse {
+        // Send LOCKED respons dersom det finnes andre jobber på samme sak.
+        if (sjekkOmDetFinnesAndreJobberForSammeSak(tilkjentYtelse.saksnummer)) {
+            return TilkjentYtelseResponse.LOCKED
+        }
         // Send LOCKED respons dersom ikke alle kvitteringer er ok.
         if (!sjekkOmTidligereUtbetalingerHarFåttKvittering(tilkjentYtelse)) {
             return TilkjentYtelseResponse.LOCKED
@@ -76,6 +82,15 @@ class TilkjentYtelseService(private val connection: DBConnection, private val ut
             }
         }
         return TilkjentYtelseResponse.OK
+    }
+
+    private fun sjekkOmDetFinnesAndreJobberForSammeSak(saksnummer: Saksnummer): Boolean {
+        val sakUtbetaling = SakUtbetalingRepository(connection).hentMedLås(saksnummer)
+        if (sakUtbetaling != null) {
+            val jobber = FlytJobbRepository(connection).hentJobberForSak(sakUtbetaling.id)
+            return jobber.isNotEmpty()
+        }
+        return false
     }
 
     /***
@@ -153,7 +168,7 @@ class TilkjentYtelseService(private val connection: DBConnection, private val ut
         } else {
             val sakUtbetaling = sakUtbetalingRepo.hent(tilkjentYtelse.saksnummer)
             if (sakUtbetaling != null) {
-                sakUtbetaling.id!!
+                sakUtbetaling.id
             } else {
                 // Opprett SakUtbetaling dersom den ikke finnes.
                 sakUtbetalingRepo.lagre(tilkjentYtelse.saksnummer, migrertTilKafka)

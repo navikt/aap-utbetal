@@ -70,7 +70,7 @@ class UtbetalingService(private val connection: DBConnection) {
         val utbetalingRepo = UtbetalingRepository(connection)
 
         val utbetalingMedSlettingAvAvventPeriode = if (utbetalinger.utbetalingMedSlettingAvAvventPeriode != null) {
-            val utbetalingId = utbetalingRepo.lagre(sakUtbetaling.id!!, utbetalinger.utbetalingMedSlettingAvAvventPeriode)
+            val utbetalingId = utbetalingRepo.lagre(sakUtbetaling.id, utbetalinger.utbetalingMedSlettingAvAvventPeriode)
             utbetalinger.utbetalingMedSlettingAvAvventPeriode.copy(id = utbetalingId)
         } else {
             null
@@ -78,13 +78,13 @@ class UtbetalingService(private val connection: DBConnection) {
 
         val endringUtbetalinger = mutableListOf<Utbetaling>()
         utbetalinger.endringUtbetalinger.forEach { endringUtbetaling ->
-            val utbetalingId = utbetalingRepo.lagre(sakUtbetaling.id!!, endringUtbetaling)
+            val utbetalingId = utbetalingRepo.lagre(sakUtbetaling.id, endringUtbetaling)
             endringUtbetalinger.add(endringUtbetaling.copy(id = utbetalingId))
         }
 
         val nyeUtbetalinger = mutableListOf<Utbetaling>()
         utbetalinger.nyeUtbetalinger.forEach { nyUtbetaling ->
-            val utbetalingId = utbetalingRepo.lagre(sakUtbetaling.id!!, nyUtbetaling)
+            val utbetalingId = utbetalingRepo.lagre(sakUtbetaling.id, nyUtbetaling)
             nyeUtbetalinger.add(nyUtbetaling.copy(id = utbetalingId))
         }
 

@@ -6,7 +6,7 @@ import no.nav.aap.komponenter.dbconnect.Row
 import java.time.LocalDateTime
 
 data class SakUtbetaling(
-    val id: Long? = null,
+    val id: Long,
     val saksnummer: Saksnummer,
     val opprettetTidspunkt: LocalDateTime = LocalDateTime.now(),
     val migrertTilKafka: LocalDateTime?,
@@ -62,7 +62,7 @@ class SakUtbetalingRepository(val connection: DBConnection) {
     }
 
     fun hentMedLås(saksnummer: Saksnummer): SakUtbetaling? {
-        val sql = "SELECT $alleSakUtbetalingFelter FROM SAK_UTBETALING WHERE SAKSNUMMER = ? and AKTIV = TRUE FOR UPDATE NOWAIT"
+        val sql = "SELECT $alleSakUtbetalingFelter FROM SAK_UTBETALING WHERE SAKSNUMMER = ? and AKTIV = TRUE FOR UPDATE"
 
         return querySakUtbetaling(sql, saksnummer)
     }
