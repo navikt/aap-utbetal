@@ -44,6 +44,7 @@ import no.nav.aap.utbetal.migrering.erSakMigrert
 import no.nav.aap.utbetal.migrering.migrerSak
 import no.nav.aap.utbetal.migrering.migrering
 import no.nav.aap.utbetal.server.prosessering.ProsesseringsJobber
+import no.nav.aap.utbetal.server.prosessering.nytt_grensesnitt.SendUtbetalingsmeldingUtfører
 import no.nav.aap.utbetal.simulering.simulering
 import no.nav.aap.utbetal.simulering.simuleringV2
 import no.nav.aap.utbetal.tilkjentytelse.tilkjentYtelse
@@ -158,6 +159,7 @@ fun Application.motor(dataSource: DataSource, prometheus: MeterRegistry): Motor 
     monitor.subscribe(ApplicationStopped) { application ->
         application.environment.log.info("Server har stoppet")
         motor.stop()
+        SendUtbetalingsmeldingUtfører.lukkProdusent()
         // Release resources and unsubscribe from events
         application.monitor.unsubscribe(ApplicationStarted) {}
         application.monitor.unsubscribe(ApplicationStopped) {}

@@ -47,12 +47,20 @@ class SendUtbetalingsmeldingUtfører(
     }
 
     companion object: Jobb {
+        private val deltProdusent = lazy { UtbetalingProdusent(KafkaProdusentKonfig()) }
+        val standardSenderFactory: () -> UtbetalingsmeldingSender = { deltProdusent.value }
         // Overstyrbar kun for tester, slik at Kafka-sending kan mockes uten en ekte broker.
         // Skal ikke overstyres i produksjonskode.
-        var senderFactory: () -> UtbetalingsmeldingSender = { UtbetalingProdusent(KafkaProdusentKonfig()) }
+        var senderFactory: () -> UtbetalingsmeldingSender = standardSenderFactory
 
         override fun konstruer(connection: DBConnection): JobbUtfører {
             return SendUtbetalingsmeldingUtfører(connection)
+        }
+
+        fun lukkProdusent() {
+            if (deltProdusent.isInitialized()) {
+                deltProdusent.value.close()
+            }
         }
 
         override fun type(): String {
