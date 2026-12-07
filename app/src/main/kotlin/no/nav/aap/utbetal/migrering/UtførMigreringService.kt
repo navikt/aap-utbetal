@@ -88,7 +88,7 @@ class UtførMigreringService(private val utbetalingKlient: UtbetalingKlient) {
         }
         return Migreringsresultat(sakerTilMigrering.map {it.saksnummer}, emptyList()) // Returnerer tom liste siden vi ikke har feilede migrering nå
     }
-
+/*
     fun utførMigrering(connection: DBConnection, saksnummer: Saksnummer, dryRun: Boolean) {
 
         val sakUtbetaling = SakUtbetalingRepository(connection).hent(saksnummer)
@@ -123,6 +123,22 @@ class UtførMigreringService(private val utbetalingKlient: UtbetalingKlient) {
             }
         }
     }
+*/
+    fun utførMigrering(connection: DBConnection, saksnummer: Saksnummer, dryRun: Boolean) {
+        val utbetalinger = UtbetalingRepository(connection).hent(saksnummer)
+        val alleUtbetalingsIder = utbetalinger.map { it.utbetalingRef }.toSet()
+        val migreringRequest = MigreringRequest(alleUtbetalingsIder.map { Migrering(it, it) })
+        if (migreringRequest.items.isNotEmpty()) {
+            // Kall utsjekk sin migreringstjeneste.
+            if (!dryRun) {
+                utbetalingKlient.migrering(migreringRequest)
+            }
+            log.info("Migrert mot Utsjekk $saksnummer med $migreringRequest")
+        } else {
+            log.info("Ingen migrering mot utsjekk for sak $saksnummer")
+        }
+    }
+
 
     private fun opprettUtbetalingStatus(connection: DBConnection, saksnummer: Saksnummer, dryRun: Boolean) {
         val tilkjentYtelseListe = TilkjentYtelseRepository(connection).hentAlleTilkjentYtelseForSaksnummer(saksnummer)

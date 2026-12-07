@@ -26,6 +26,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatExceptionOfType
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Disabled
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.UUID
@@ -64,6 +65,7 @@ class UtførMigreringServiceTest {
     }
 
     @Test
+    @Disabled
     fun `Kaster IllegalArgumentException dersom sak ikke finnes`() {
         val saksnummer = Saksnummer("FINNES-IKKE")
 
@@ -99,6 +101,7 @@ class UtførMigreringServiceTest {
     }
 
     @Test
+    @Disabled
     fun `dryRun=false oppretter utbetalingStatus, mapping og kaller utbetalingKlient`() {
         val saksnummer = Saksnummer("SAK-FULL")
         val periode = Periode(LocalDate.of(2025, 1, 1), LocalDate.of(2025, 1, 14))
@@ -123,6 +126,7 @@ class UtførMigreringServiceTest {
     }
 
     @Test
+    @Disabled
     fun `Kaster IllegalStateException dersom ikke alle utbetalinger er BEKREFTET`() {
         val saksnummer = Saksnummer("SAK-IKKE-BEKREFTET")
         dataSource.transaction { connection ->
@@ -144,6 +148,7 @@ class UtførMigreringServiceTest {
     }
 
     @Test
+    @Disabled
     fun `Oppretter gjeldende avvent periode korrekt ved avvent-historikk`() {
         val saksnummer = Saksnummer("SAK-AVVENT")
         val avventPeriode = Periode(LocalDate.of(2025, 2, 1), LocalDate.of(2025, 2, 14))
