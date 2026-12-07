@@ -133,9 +133,9 @@ class UtførMigreringService(private val utbetalingKlient: UtbetalingKlient) {
             if (!dryRun) {
                 utbetalingKlient.migrering(migreringRequest)
             }
-            log.info("Uid mapping for sak $saksnummer utført")
+            log.info("Migrert mot Utsjekk $saksnummer med $migreringRequest")
         } else {
-            log.info("Ingen uid mapping for sak $saksnummer")
+            log.info("Ingen migrering mot utsjekk for sak $saksnummer")
         }
     }
 
