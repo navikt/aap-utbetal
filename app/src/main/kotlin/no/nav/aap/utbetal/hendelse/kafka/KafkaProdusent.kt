@@ -8,7 +8,7 @@ abstract class KafkaProdusent<K, V>(
     val topic: String,
     config: KafkaProdusentKonfig<K, V>,
     producerName: String,
-) {
+): AutoCloseable {
     private val log = LoggerFactory.getLogger(javaClass)
     private val produsent = KafkaProducer<K, V>(config.producerProperties(producerName = producerName))
 
@@ -17,6 +17,10 @@ abstract class KafkaProdusent<K, V>(
         val future = produsent.send(record)
         val metadata = future.get()
         log.info("Metadata fra produsert melding: $metadata")
+    }
+
+    override fun close() {
+        produsent.close()
     }
 
 }

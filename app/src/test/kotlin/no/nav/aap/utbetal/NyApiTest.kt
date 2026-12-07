@@ -480,7 +480,7 @@ class NyApiTest {
         @JvmStatic
         @AfterAll
         fun afterAll() {
-            SendUtbetalingsmeldingUtfører.senderFactory = { UtbetalingProdusent(KafkaProdusentKonfig()) }
+            SendUtbetalingsmeldingUtfører.senderFactory = SendUtbetalingsmeldingUtfører.standardSenderFactory
             server.stop()
             postgres.close()
         }
