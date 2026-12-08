@@ -14,12 +14,12 @@ import no.nav.aap.komponenter.httpklient.httpclient.tokenprovider.azurecc.AzureM
 import no.nav.aap.komponenter.json.DefaultJsonMapper
 import no.nav.aap.motor.testutil.TestUtil
 import no.nav.aap.tilgang.NoAuthConfig
-import no.nav.aap.utbetal.NyApiTest.Companion.WHITELISTET_FNR
-import no.nav.aap.utbetal.NyApiTest.Companion.fakeUtbetalingsmeldingSender
+import no.nav.aap.utbetal.ApiTest.Companion.fakeUtbetalingsmeldingSender
 import no.nav.aap.utbetal.hendelse.konsument.UtbetalingDetaljer
 import no.nav.aap.utbetal.hendelse.konsument.UtbetalingStatusHendelse
 import no.nav.aap.utbetal.kodeverk.AvventÅrsak
 import no.nav.aap.utbetal.kodeverk.Status
+import no.nav.aap.utbetal.kodeverk.UtbetalingsmeldingType
 import no.nav.aap.utbetal.server.DbConfig
 import no.nav.aap.utbetal.server.initDatasource
 import no.nav.aap.utbetal.server.prosessering.ProsesseringsJobber
@@ -34,10 +34,9 @@ import no.nav.aap.utbetal.tilkjentytelse.TilkjentYtelseDto
 import no.nav.aap.utbetal.tilkjentytelse.TilkjentYtelsePeriodeDto
 import no.nav.aap.utbetal.tilkjentytelse.TilkjentYtelseRepository
 import no.nav.aap.utbetal.tilkjentytelse.TilkjentYtelseTrekkDto
-import no.nav.aap.utbetal.utbetaling.UtbetalingStatusRepository
 import no.nav.aap.utbetal.trekk.TrekkRepository
 import no.nav.aap.utbetal.utbetaling.SakUtbetalingRepository
-import no.nav.aap.utbetal.kodeverk.UtbetalingsmeldingType
+import no.nav.aap.utbetal.utbetaling.UtbetalingStatusRepository
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
@@ -58,12 +57,7 @@ import kotlin.test.assertTrue
 import no.nav.aap.utbetal.helved.Utbetalingsmelding as HelvedUtbetalingsmelding
 
 /**
- * Tester tilsvarende [ApiTest], men for utbetaling på det nye (Kafka-baserte) grensesnittet.
- *
- * [ApiTest] kan slettes og denne renames til ApiTest når vi har migrert alle saker til nytt grensesnitt.
- *
- * Saker rutes til nytt grensesnitt via et av de whitelistede test-fødselsnumrene i
- * `SjekkMigreringService` (se [WHITELISTET_FNR]). Selve Kafka-sendingen mockes ut med
+ * Selve Kafka-sendingen mockes ut med
  * [FakeUtbetalingsmeldingSender] (injisert via [SendUtbetalingsmeldingUtfører.Companion.senderFactory]),
  * slik at testene ikke er avhengig av en ekte Kafka-broker. En eventuell kvittering (OK-status) fra
  * Utsjekk simuleres direkte mot databasen via [UtbetalingStatusRepository], i stedet for å kjøre en
@@ -72,7 +66,7 @@ import no.nav.aap.utbetal.helved.Utbetalingsmelding as HelvedUtbetalingsmelding
  * "Slett avvent periode"-meldinger går fortsatt over REST (samme fake-server som i [ApiTest]), og
  * fanges opp på samme måte via `fakes.kall`.
  */
-class NyApiTest {
+class ApiTest {
 
     private val dataSource = initDatasource(dbConfig)
 
