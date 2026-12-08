@@ -71,14 +71,11 @@ fun NormalOpenAPIRoute.migrerSak(dataSource: DataSource, prometheus: PrometheusM
     }
 
 
+// NB: Kan kun fjernes når kallet i behandlingsflyt er fjernet.
 fun NormalOpenAPIRoute.erSakMigrert(dataSource: DataSource, prometheus: PrometheusMeterRegistry, authConfig: AuthorizationRouteConfig) =
 
     route("/migrert/sak").authorizedPost<Unit, ErMigrertResponseDto, ErMigrertRequestDto>(authConfig, null) { _, dto ->
         prometheus.httpCallCounter("/migrert/sak").increment()
 
-        val erMigrert = dataSource.transaction(readOnly = true) { connection ->
-            SjekkMigreringService(connection).skalTilNyttGrensesnitt(fnr = dto.personIdent, saksnummer = Saksnummer(dto.saksnummer))
-        }
-
-        respond(response = ErMigrertResponseDto(erMigrert))
+        respond(response = ErMigrertResponseDto(true))
     }

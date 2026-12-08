@@ -1,6 +1,6 @@
 # aap-utbetal
 
-Applikasjon som sørger for at tilkjent ytelse fra behandlingsflyt blir omgjort til utbetalinger som sendt til oppdrag via helved-utbetaling.
+Applikasjon som sørger for at tilkjent ytelse fra behandlingsflyt blir omgjort til utbetalingsmeldinger som blir sendt på Kafka-topic til Utsjekk(Team Hel ved) som igjen sender til oppdrag. Status-oppdateringer hentes på egen topic.
 
 ### API-dokumentasjon
 

@@ -4,19 +4,12 @@ import no.nav.aap.behandlingsflyt.kontrakt.sak.Saksnummer
 import no.nav.aap.komponenter.dbconnect.DBConnection
 import no.nav.aap.komponenter.verdityper.Beløp
 import no.nav.aap.motor.FlytJobbRepository
-import no.nav.aap.utbetal.klienter.helved.UtbetalingKlient
-import no.nav.aap.utbetal.migrering.SjekkMigreringService
 import no.nav.aap.utbetal.trekk.TrekkPostering
 import no.nav.aap.utbetal.trekk.TrekkRepository
 import no.nav.aap.utbetal.trekk.TrekkService
-import no.nav.aap.utbetal.utbetaling.KvitteringService
 import no.nav.aap.utbetal.utbetaling.SakUtbetalingRepository
-import no.nav.aap.utbetal.utbetaling.Utbetaling
 import no.nav.aap.utbetal.utbetaling.UtbetalingJobbService
-import no.nav.aap.utbetal.utbetaling.UtbetalingLight
-import no.nav.aap.utbetal.utbetaling.UtbetalingRepository
 import no.nav.aap.utbetal.utbetaling.UtbetalingStatusRepository
-import no.nav.aap.utbetaling.UtbetalingStatus
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import java.time.LocalDateTime
@@ -39,7 +32,7 @@ enum class TilkjentYtelseResponse {
     OK
 }
 
-class TilkjentYtelseService(private val connection: DBConnection, private val utbetalingKlient: UtbetalingKlient) {
+class TilkjentYtelseService(private val connection: DBConnection) {
 
     private val log: Logger = LoggerFactory.getLogger(javaClass)
 
@@ -62,18 +55,10 @@ class TilkjentYtelseService(private val connection: DBConnection, private val ut
         val eksisterendeTilkjentYtelse = tilkjentYtelseRepo.hent(tilkjentYtelse.behandlingsreferanse)
         if (eksisterendeTilkjentYtelse == null) {
             val sakUtbetalingId = lagre(oppdatertTilkjentYtelse)
-            val migreringService = SjekkMigreringService(connection)
-            if (migreringService.skalTilNyttGrensesnitt(oppdatertTilkjentYtelse.personIdent, tilkjentYtelse.saksnummer)) {
-                UtbetalingJobbService(connection).opprettUtbetalingsmelding(
-                    sakUtbetalingId = sakUtbetalingId,
-                    behandlingsreferanse = oppdatertTilkjentYtelse.behandlingsreferanse
-                )
-            } else {
-                UtbetalingJobbService(connection).opprettUtbetalingJobb(
-                    sakUtbetalingId = sakUtbetalingId,
-                    behandlingsreferanse = oppdatertTilkjentYtelse.behandlingsreferanse
-                )
-            }
+            UtbetalingJobbService(connection).opprettUtbetalingsmelding(
+                sakUtbetalingId = sakUtbetalingId,
+                behandlingsreferanse = oppdatertTilkjentYtelse.behandlingsreferanse
+            )
         } else {
             // Sjekk om duplikat ikke er lik, slik at det kan sendes Conflict http code til klienten
             if (!eksisterendeTilkjentYtelse.erLik(oppdatertTilkjentYtelse)) {
@@ -101,26 +86,7 @@ class TilkjentYtelseService(private val connection: DBConnection, private val ut
      * @return true hvis alle kvitteringer er mottatt, ellers false.
      */
     private fun sjekkOmTidligereUtbetalingerHarFåttKvittering(tilkjentYtelse: TilkjentYtelse): Boolean {
-        if (SjekkMigreringService(connection).skalTilNyttGrensesnitt(tilkjentYtelse.personIdent, tilkjentYtelse.saksnummer)) {
-            return UtbetalingStatusRepository(connection).erAlleUtbetalingerBekreftet(tilkjentYtelse.saksnummer)
-        } else {
-            val utbetalingRepo = UtbetalingRepository(connection)
-
-            // Forsøk å hent kvitteringer på utbetalinger som er sendt og ikke bekreftet
-            utbetalingRepo.hentUtbetalingerSomManglerKvittering(tilkjentYtelse.saksnummer)
-                .also { utbetalinger ->
-                    // Prøv å hente alle manglende kvitteringer
-                    utbetalinger.hentKvitteringerForSendteUtbetalinger()
-                }
-
-            // Hent utbetalinger på nytt og sjekk det er noen som ikke er BEKREFTET
-            val utbetalingerUtenKvittering = utbetalingRepo.hentUtbetalingerSomManglerKvittering(tilkjentYtelse.saksnummer)
-            if (utbetalingerUtenKvittering.isNotEmpty()) {
-                val uidListe = utbetalingerUtenKvittering.map {it.utbetalingRef}
-                log.info("Tilkjent ytelse kan ikke tas imot for sak ${tilkjentYtelse.saksnummer} fordi følgende utbetalinger mangler kvittering: $uidListe")
-            }
-            return  utbetalingerUtenKvittering.isEmpty()
-        }
+        return UtbetalingStatusRepository(connection).erAlleUtbetalingerBekreftet(tilkjentYtelse.saksnummer)
     }
 
 
@@ -132,27 +98,6 @@ class TilkjentYtelseService(private val connection: DBConnection, private val ut
         return trekkListe.flatMap { it.posteringer }
     }
 
-
-    private fun List<UtbetalingLight>.hentKvitteringerForSendteUtbetalinger() {
-        val kvitteringService = KvitteringService(connection, utbetalingKlient)
-        filter { it.utbetalingStatus == UtbetalingStatus.SENDT }
-            .forEach { utbetaling ->
-                kvitteringService.sjekkKvittering(utbetaling)
-            }
-    }
-
-    private fun Utbetaling.tilUtbetalingLight() =
-        UtbetalingLight(
-            id = id!!,
-            utbetalingRef = utbetalingRef,
-            saksnummer = saksnummer,
-            behandlingsreferanse = behandlingsreferanse,
-            utbetalingStatus = utbetalingStatus,
-            utbetalingOpprettet = utbetalingOversendt,
-            utbetalingEndret = utbetalingEndret,
-            versjon = versjon,
-        )
-
     /**
      * Lagre tilkjent ytelse. Oppretter SakUtbetaling dersom det er første tilkjente ytelse for denne saken.
      *
@@ -162,16 +107,15 @@ class TilkjentYtelseService(private val connection: DBConnection, private val ut
      */
     private fun lagre(tilkjentYtelse: TilkjentYtelse): Long {
         val sakUtbetalingRepo = SakUtbetalingRepository(connection)
-        val migrertTilKafka = SjekkMigreringService(connection).skalTilNyttGrensesnitt(tilkjentYtelse.personIdent, tilkjentYtelse.saksnummer)
         val sakUtbetalingId = if (tilkjentYtelse.forrigeBehandlingsreferanse == null) {
-            sakUtbetalingRepo.lagre(tilkjentYtelse.saksnummer, migrertTilKafka)
+            sakUtbetalingRepo.lagre(tilkjentYtelse.saksnummer)
         } else {
             val sakUtbetaling = sakUtbetalingRepo.hent(tilkjentYtelse.saksnummer)
             if (sakUtbetaling != null) {
                 sakUtbetaling.id
             } else {
                 // Opprett SakUtbetaling dersom den ikke finnes.
-                sakUtbetalingRepo.lagre(tilkjentYtelse.saksnummer, migrertTilKafka)
+                sakUtbetalingRepo.lagre(tilkjentYtelse.saksnummer)
             }
         }
         TilkjentYtelseRepository(connection).lagreTilkjentYtelse(tilkjentYtelse)
