@@ -16,7 +16,7 @@ class SakUtbetalingRepository(val connection: DBConnection) {
 
     private val alleSakUtbetalingFelter = "ID, SAKSNUMMER, OPPRETTET_TIDSPUNKT, MIGRERT_TIL_KAFKA"
 
-    fun lagre(saksnummer: Saksnummer, migrertTilKafka: Boolean): Long {
+    fun lagre(saksnummer: Saksnummer, migrertTilKafka: Boolean = true): Long {
         val sql = """
             INSERT INTO SAK_UTBETALING (SAKSNUMMER, OPPRETTET_TIDSPUNKT, MIGRERT_TIL_KAFKA) 
             VALUES (?, ?, ?)

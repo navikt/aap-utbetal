@@ -3,6 +3,7 @@ package no.nav.aap.utbetal.tilkjentytelse
 import io.mockk.every
 import io.mockk.mockk
 import no.nav.aap.behandlingsflyt.kontrakt.sak.Saksnummer
+import no.nav.aap.komponenter.dbconnect.DBConnection
 import no.nav.aap.komponenter.dbconnect.transaction
 import no.nav.aap.komponenter.dbtest.TestDataSource
 import no.nav.aap.komponenter.type.Periode
@@ -10,13 +11,14 @@ import no.nav.aap.komponenter.verdityper.Beløp
 import no.nav.aap.komponenter.verdityper.GUnit
 import no.nav.aap.komponenter.verdityper.Prosent
 import no.nav.aap.utbetal.felles.YtelseDetaljer
+import no.nav.aap.utbetal.hendelse.konsument.UtbetalingStatusHendelse
 import no.nav.aap.utbetal.klienter.helved.UtbetalingKlient
+import no.nav.aap.utbetal.kodeverk.Status
+import no.nav.aap.utbetal.kodeverk.UtbetalingsmeldingType
 import no.nav.aap.utbetal.utbetaling.SakUtbetalingRepository
-import no.nav.aap.utbetal.utbetaling.Utbetaling
-import no.nav.aap.utbetal.utbetaling.UtbetalingRepository
-import no.nav.aap.utbetal.utbetaling.Utbetalingsperiode
-import no.nav.aap.utbetaling.UtbetalingStatus
-import no.nav.aap.utbetaling.UtbetalingsperiodeType
+import no.nav.aap.utbetal.utbetaling.UtbetalingStatusRepository
+import no.nav.aap.utbetal.utbetaling.Utbetalingsmelding
+import no.nav.aap.utbetal.utbetaling.UtbetalingsmeldingRepository
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeAll
@@ -42,7 +44,7 @@ class TilkjentYtelseServiceTest {
     @Test
     fun `ny tilkjent ytelse uten tidligere utbetalinger gir OK`() {
         dataSource.transaction { connection ->
-            val service = TilkjentYtelseService(connection, utbetalingKlient)
+            val service = TilkjentYtelseService(connection)
             val tilkjentYtelse = lagTilkjentYtelse()
 
             val resultat = service.håndterNyTilkjentYtelse(tilkjentYtelse)
@@ -52,23 +54,19 @@ class TilkjentYtelseServiceTest {
     }
 
     @Test
-    fun `tilkjent ytelse med alle utbetalinger bekreftet gir OK`() {
+    fun `tilkjent ytelse med alle utbetalinger med status OK skal føre til OK-repons`() {
         val saksnummer = Saksnummer("SAK002")
         val behandlingRef1 = UUID.randomUUID()
 
         dataSource.transaction { connection ->
             val sakUtbetalingId = SakUtbetalingRepository(connection).lagre(saksnummer, false)
-            val tilkjentYtelseId = TilkjentYtelseRepository(connection).lagreTilkjentYtelse(
-                lagTilkjentYtelse(saksnummer = saksnummer, behandlingsreferanse = behandlingRef1)
-            )
-            UtbetalingRepository(connection).lagre(
-                sakUtbetalingId,
-                lagUtbetaling(saksnummer, behandlingRef1, tilkjentYtelseId, UtbetalingStatus.BEKREFTET)
-            )
+            val tilkjentYtelse = lagTilkjentYtelse(saksnummer = saksnummer, behandlingsreferanse = behandlingRef1)
+            val tilkjentYtelseId = TilkjentYtelseRepository(connection).lagreTilkjentYtelse(tilkjentYtelse)
+            lagreUtbetalingsmeldingMedStatus(connection, sakUtbetalingId, tilkjentYtelse.copy(id = tilkjentYtelseId), Status.OK)
         }
 
         dataSource.transaction { connection ->
-            val service = TilkjentYtelseService(connection, utbetalingKlient)
+            val service = TilkjentYtelseService(connection)
             val nyTilkjentYtelse = lagTilkjentYtelse(
                 saksnummer = saksnummer,
                 behandlingsreferanse = UUID.randomUUID(),
@@ -87,7 +85,7 @@ class TilkjentYtelseServiceTest {
         val behandlingRef = UUID.randomUUID()
 
         dataSource.transaction { connection ->
-            val service = TilkjentYtelseService(connection, utbetalingKlient)
+            val service = TilkjentYtelseService(connection)
             val tilkjentYtelse = lagTilkjentYtelse(saksnummer = saksnummer, behandlingsreferanse = behandlingRef)
 
             service.håndterNyTilkjentYtelse(tilkjentYtelse)
@@ -99,55 +97,20 @@ class TilkjentYtelseServiceTest {
     }
 
     @Test
-    fun `utbetaling som ikke er bekreftet skal oppdateres med ny status før man sjekker om ny tilkjent ytelse på samme sak kan prosesseres`() {
-        every { utbetalingKlient.hentStatus(any())} returns no.nav.aap.utbetal.klienter.helved.UtbetalingStatus.OK
-        val saksnummer = Saksnummer("SAK006")
-        val behandlingRef1 = UUID.randomUUID()
-
-        dataSource.transaction { connection ->
-            val sakUtbetalingId = SakUtbetalingRepository(connection).lagre(saksnummer, false)
-            val tilkjentYtelseId = TilkjentYtelseRepository(connection).lagreTilkjentYtelse(
-                lagTilkjentYtelse(saksnummer = saksnummer, behandlingsreferanse = behandlingRef1)
-            )
-            UtbetalingRepository(connection).lagre(
-                sakUtbetalingId,
-                lagUtbetaling(saksnummer, behandlingRef1, tilkjentYtelseId, UtbetalingStatus.SENDT)
-            )
-        }
-
-        dataSource.transaction { connection ->
-            val service = TilkjentYtelseService(connection, utbetalingKlient)
-            val nyTilkjentYtelse = lagTilkjentYtelse(
-                saksnummer = saksnummer,
-                behandlingsreferanse = UUID.randomUUID(),
-                forrigeBehandlingsreferanse = behandlingRef1
-            )
-
-            val resultat = service.håndterNyTilkjentYtelse(nyTilkjentYtelse)
-
-            assertThat(resultat).isEqualTo(TilkjentYtelseResponse.OK)
-        }
-    }
-
-    @Test
-    fun `utbetaling som ikke er bekreftet og ikke har fått oppdatert status skal føre til LOCKED response kode`() {
+    fun `mottak av tilkjent ytelse som ikke har fått OK status på forrige utbetaling skal føre til LOCKED response kode`() {
         every { utbetalingKlient.hentStatus(any())} returns no.nav.aap.utbetal.klienter.helved.UtbetalingStatus.SENDT_TIL_OPPDRAG
         val saksnummer = Saksnummer("SAK007")
         val behandlingRef1 = UUID.randomUUID()
 
         dataSource.transaction { connection ->
             val sakUtbetalingId = SakUtbetalingRepository(connection).lagre(saksnummer, false)
-            val tilkjentYtelseId = TilkjentYtelseRepository(connection).lagreTilkjentYtelse(
-                lagTilkjentYtelse(saksnummer = saksnummer, behandlingsreferanse = behandlingRef1)
-            )
-            UtbetalingRepository(connection).lagre(
-                sakUtbetalingId,
-                lagUtbetaling(saksnummer, behandlingRef1, tilkjentYtelseId, UtbetalingStatus.SENDT)
-            )
+            val tilkjentYtelse = lagTilkjentYtelse(saksnummer = saksnummer, behandlingsreferanse = behandlingRef1)
+            val tilkjentYtelseId = TilkjentYtelseRepository(connection).lagreTilkjentYtelse(tilkjentYtelse)
+            lagreUtbetalingsmeldingMedStatus(connection, sakUtbetalingId, tilkjentYtelse.copy(id = tilkjentYtelseId), Status.SENDT)
         }
 
         dataSource.transaction { connection ->
-            val service = TilkjentYtelseService(connection, utbetalingKlient)
+            val service = TilkjentYtelseService(connection)
             val nyTilkjentYtelse = lagTilkjentYtelse(
                 saksnummer = saksnummer,
                 behandlingsreferanse = UUID.randomUUID(),
@@ -211,33 +174,23 @@ class TilkjentYtelseServiceTest {
         )
     }
 
-    private fun lagUtbetaling(
-        saksnummer: Saksnummer,
-        behandlingsreferanse: UUID,
-        tilkjentYtelseId: Long,
-        status: UtbetalingStatus,
-    ): Utbetaling {
-        return Utbetaling(
-            saksnummer = saksnummer,
-            behandlingsreferanse = behandlingsreferanse,
-            tilkjentYtelseId = tilkjentYtelseId,
-            personIdent = "12345678901",
-            vedtakstidspunkt = LocalDateTime.now(),
-            beslutterId = "beslutter1",
-            saksbehandlerId = "saksbehandler1",
-            utbetalingOversendt = LocalDateTime.now(),
-            utbetalingStatus = status,
-            perioder = listOf(
-                Utbetalingsperiode(
-                    periode = Periode(LocalDate.now(), LocalDate.now().plusDays(13)),
-                    beløp = 1000u,
-                    fastsattDagsats = 1000u,
-                    utbetalingsperiodeType = UtbetalingsperiodeType.NY,
-                    utbetalingsdato = LocalDate.now(),
-                )
-            ),
-            utbetalingRef = UUID.randomUUID(),
+    private fun lagreUtbetalingsmeldingMedStatus(connection: DBConnection, sakUtbetalingId: Long, tilkjentYtelse: TilkjentYtelse, status: Status) {
+        UtbetalingsmeldingRepository(connection).lagre(
+            Utbetalingsmelding(
+                sakUtbetalingId = sakUtbetalingId,
+                tilkjentYtelseId = tilkjentYtelse.id!!,
+                referanse = tilkjentYtelse.behandlingsreferanse,
+                utbetalingsmeldingType = UtbetalingsmeldingType.UTBETALING,
+                melding = "{}",
+                opprettet = LocalDateTime.now(),
+            )
         )
+        UtbetalingStatusRepository(connection).oppdaterUtbetalingsstatus(
+            tilkjentYtelse.id,
+            tilkjentYtelse.behandlingsreferanse,
+            UtbetalingStatusHendelse(status)
+        )
+
     }
 
     companion object {
