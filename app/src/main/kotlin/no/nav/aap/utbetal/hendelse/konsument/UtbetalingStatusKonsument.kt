@@ -77,7 +77,10 @@ class UtbetalingStatusKonsument(
                                 utbetalingStatusHendelse
                             )
                         } else {
-                            throw IllegalStateException("Kunne ikke lagre tilkjent ytelse for utbetaling-status")
+                            // Dette skal ikke skje i prod siden alle saker der er migrert. Kan skje dersom det kommer
+                            // statusoppdatering på sak som er laget før datalast i september 2026. Logger som error
+                            // inntil videre.
+                            log.error("Kunne ikke oppdatere utbetalingsmelding for behandlingRef $referanse")
                         }
                     } else {
                         log.warn("Hopper over status oppdatering fordi vi allerede har fått OK status for behandlingRef $referanse")
