@@ -6,7 +6,6 @@ import com.papsign.ktor.openapigen.route.route
 import io.micrometer.prometheusmetrics.PrometheusMeterRegistry
 import no.nav.aap.behandlingsflyt.kontrakt.sak.Saksnummer
 import no.nav.aap.komponenter.dbconnect.transaction
-import no.nav.aap.tilgang.AuthorizationRouteConfig
 import no.nav.aap.tilgang.Drift
 import no.nav.aap.tilgang.RollerConfig
 import no.nav.aap.tilgang.authorizedPost
@@ -68,14 +67,4 @@ fun NormalOpenAPIRoute.migrerSak(dataSource: DataSource, prometheus: PrometheusM
                 )
             )
         }
-    }
-
-
-// NB: Kan kun fjernes når kallet i behandlingsflyt er fjernet.
-fun NormalOpenAPIRoute.erSakMigrert(dataSource: DataSource, prometheus: PrometheusMeterRegistry, authConfig: AuthorizationRouteConfig) =
-
-    route("/migrert/sak").authorizedPost<Unit, ErMigrertResponseDto, ErMigrertRequestDto>(authConfig, null) { _, dto ->
-        prometheus.httpCallCounter("/migrert/sak").increment()
-
-        respond(response = ErMigrertResponseDto(true))
     }
