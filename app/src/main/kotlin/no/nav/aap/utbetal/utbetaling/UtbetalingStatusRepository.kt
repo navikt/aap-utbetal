@@ -21,8 +21,20 @@ class UtbetalingStatusRepository(private val connection: DBConnection) {
     ) {
         val utbetalingsmelding = UtbetalingsmeldingRepository(connection).hent(referanse)
             ?: throw IllegalArgumentException("Finner ikke utbetalingsmelding for referanse: $referanse")
+        require(utbetalingsmelding.tilkjentYtelseId == tilkjentYtelseId) {
+            "Utbetalingsmelding $referanse tilhører ikke tilkjent ytelse $tilkjentYtelseId"
+        }
+        låsTilkjentYtelse(tilkjentYtelseId)
         deaktiverTidligereUtbetalingsstatus(tilkjentYtelseId, statusEndringTidspunkt)
         lagreUtbetalingsstatus(tilkjentYtelseId, utbetalingsmelding.id!!, utbetalingStatusHendelse, statusEndringTidspunkt, migrertFraGammeltApi)
+    }
+
+    private fun låsTilkjentYtelse(tilkjentYtelseId: Long) {
+        // Lås i en egen spørring, slik at UPDATE ser forrige transaksjons nye status etter venting.
+        connection.queryFirst("SELECT ID FROM TILKJENT_YTELSE WHERE ID = ? FOR NO KEY UPDATE") {
+            setParams { setLong(1, tilkjentYtelseId) }
+            setRowMapper { it.getLong("ID") }
+        }
     }
 
     private fun deaktiverTidligereUtbetalingsstatus(tilkjentYtelseId: Long, endretTidspunkt: LocalDateTime) {

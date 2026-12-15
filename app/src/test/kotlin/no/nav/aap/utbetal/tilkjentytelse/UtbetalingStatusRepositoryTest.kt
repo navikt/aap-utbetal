@@ -1,6 +1,7 @@
 package no.nav.aap.utbetal.tilkjentytelse
 
 import no.nav.aap.behandlingsflyt.kontrakt.sak.Saksnummer
+import no.nav.aap.komponenter.dbconnect.DBConnection
 import no.nav.aap.komponenter.dbconnect.transaction
 import no.nav.aap.komponenter.dbtest.TestDataSource
 import no.nav.aap.komponenter.verdityper.Beløp
@@ -20,6 +21,9 @@ import org.junit.jupiter.api.BeforeEach
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.*
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 
 class UtbetalingStatusRepositoryTest {
@@ -89,6 +93,91 @@ class UtbetalingStatusRepositoryTest {
             assertThat(oppdatertUtbetalingStatus.status).isEqualTo(Status.OK)
         }
     }
+
+    @Test
+    fun `samtidige oppdateringer uten tidligere status bevarer begge statusene`() {
+        verifiserSamtidigeStatusoppdateringer(harTidligereStatus = false)
+    }
+
+    @Test
+    fun `samtidige oppdateringer på ulike meldinger erstatter aktiv status for samme ytelse`() {
+        verifiserSamtidigeStatusoppdateringer(harTidligereStatus = true)
+    }
+
+    private fun verifiserSamtidigeStatusoppdateringer(harTidligereStatus: Boolean) {
+        val referanse = UUID.randomUUID()
+        val tilkjentYtelseId = opprettTilkjentYtelse(referanse).id!!
+        opprettUtbetalingsmelding(tilkjentYtelseId, referanse)
+        val andreReferanse = if (harTidligereStatus) {
+            UUID.randomUUID().also {
+                opprettUtbetalingsmelding(tilkjentYtelseId, it, UtbetalingsmeldingType.SLETT_AVVENT_PERIODE)
+            }
+        } else {
+            referanse
+        }
+
+        fun oppdater(connection: DBConnection, meldingsreferanse: UUID, status: Status) =
+            UtbetalingStatusRepository(connection).oppdaterUtbetalingsstatus(
+                tilkjentYtelseId, meldingsreferanse, lagUtbetalingStatusHendelse(status)
+            )
+
+        if (harTidligereStatus) {
+            dataSource.transaction { oppdater(it, referanse, Status.IKKE_SENDT) }
+        }
+
+        val executor = Executors.newSingleThreadExecutor()
+        val andreBackendPid = CompletableFuture<Int>()
+        try {
+            val andreOppdatering = dataSource.transaction { connection ->
+                oppdater(connection, referanse, Status.HOS_OPPDRAG)
+                val oppdatering = executor.submit {
+                    dataSource.transaction { andreConnection ->
+                        andreBackendPid.complete(andreConnection.queryFirst("SELECT pg_backend_pid() AS PID") {
+                            setRowMapper { it.getInt("PID") }
+                        })
+                        oppdater(andreConnection, andreReferanse, Status.OK)
+                    }
+                }
+                val pid = andreBackendPid.get(5, TimeUnit.SECONDS)
+                val frist = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+                while (!blokkerer(connection, pid)) {
+                    check(!oppdatering.isDone && System.nanoTime() < frist) {
+                        "Den andre statusoppdateringen ventet ikke på den første transaksjonen"
+                    }
+                    Thread.sleep(10)
+                }
+                oppdatering
+            }
+            andreOppdatering.get(5, TimeUnit.SECONDS)
+        } finally {
+            executor.shutdownNow()
+        }
+
+        val statuser = dataSource.transaction { connection ->
+            connection.queryList("""
+                SELECT US.STATUS, US.AKTIV, L.BELOP
+                FROM UTBETALING_STATUS US
+                LEFT JOIN UTBETALING_STATUS_LINJE L ON L.UTBETALING_STATUS_ID = US.ID
+                WHERE US.TILKJENT_YTELSE_ID = ?
+                ORDER BY US.ID
+            """.trimIndent()) {
+                setParams { setLong(1, tilkjentYtelseId) }
+                setRowMapper { Triple(it.getEnum<Status>("STATUS"), it.getBoolean("AKTIV"), it.getIntOrNull("BELOP")) }
+            }
+        }
+        val forventet = buildList {
+            if (harTidligereStatus) add(Triple(Status.IKKE_SENDT, false, 1000))
+            add(Triple(Status.HOS_OPPDRAG, false, 1000))
+            add(Triple(Status.OK, true, 1000))
+        }
+        assertThat(statuser).containsExactlyElementsOf(forventet)
+    }
+
+    private fun blokkerer(connection: DBConnection, pid: Int): Boolean =
+        connection.queryFirst("SELECT pg_backend_pid() = ANY(pg_blocking_pids(?)) AS BLOKKERT") {
+            setParams { setInt(1, pid) }
+            setRowMapper { it.getBoolean("BLOKKERT") }
+        }
 
     @Test
     fun `utbetalingstatus med feilet status`() {
@@ -196,7 +285,11 @@ class UtbetalingStatusRepositoryTest {
 
     private var sakIdTeller = 1;
 
-    private fun opprettUtbetalingsmelding(tilkjentYtelseId: Long, referanse: UUID) {
+    private fun opprettUtbetalingsmelding(
+        tilkjentYtelseId: Long,
+        referanse: UUID,
+        type: UtbetalingsmeldingType = UtbetalingsmeldingType.UTBETALING,
+    ) {
         return dataSource.transaction { connection ->
 
             val sakUtbetalingId = SakUtbetalingRepository(connection).lagre(Saksnummer("sak$sakIdTeller"), true)
@@ -207,7 +300,7 @@ class UtbetalingStatusRepositoryTest {
                     sakUtbetalingId = sakUtbetalingId,
                     tilkjentYtelseId = tilkjentYtelseId,
                     referanse = referanse,
-                    utbetalingsmeldingType = UtbetalingsmeldingType.UTBETALING,
+                    utbetalingsmeldingType = type,
                     melding = "{}",
                     opprettet = LocalDateTime.now(),
                 )
