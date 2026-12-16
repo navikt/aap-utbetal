@@ -9,6 +9,7 @@ import no.nav.aap.utbetal.kodeverk.AvventÅrsak
 import no.nav.aap.utbetal.server.prosessering.gammelt_grensesnitt.MigrerSakUtfører
 import no.nav.aap.utbetal.server.prosessering.gammelt_grensesnitt.OpprettUtbetalingUtfører
 import no.nav.aap.utbetal.server.prosessering.gammelt_grensesnitt.OverførTilØkonomiJobbUtfører
+import no.nav.aap.utbetal.server.prosessering.nytt_grensesnitt.OppdaterUtbetalingsstatusUtfører
 import no.nav.aap.utbetal.server.prosessering.nytt_grensesnitt.OpprettUtbetalingsmeldingUtfører
 import no.nav.aap.utbetal.server.prosessering.nytt_grensesnitt.SendSlettAvventPeriodeUtfører
 import no.nav.aap.utbetal.server.prosessering.nytt_grensesnitt.SendUtbetalingsmeldingUtfører
@@ -115,5 +116,18 @@ class UtbetalingJobbService(private val connection: DBConnection) {
         )
     }
 
+    fun oppdaterUtbetalingsstatus(
+        sakUtbetalingId: Long,
+        referanse: UUID,
+        hendelseJson: String,
+    ) {
+        log.info("Oppretter jobb for å oppdatere utbetalingsstatus.")
+        FlytJobbRepository(connection).leggTil(
+            JobbInput(OppdaterUtbetalingsstatusUtfører)
+                .forSak(sakUtbetalingId)
+                .medParameter("referanse", referanse.toString())
+                .medParameter("hendelse", hendelseJson)
+        )
+    }
 
 }
