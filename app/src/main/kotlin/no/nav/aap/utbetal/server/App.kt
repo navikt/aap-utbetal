@@ -31,20 +31,14 @@ import no.nav.aap.motor.retry.RetryService
 import no.nav.aap.tilgang.AuthorizationMachineToMachineConfig
 import no.nav.aap.tilgang.AuthorizationRouteConfig
 import no.nav.aap.tilgang.TeamAap
-import no.nav.aap.utbetal.admin.hentMigreringStatus
-import no.nav.aap.utbetal.admin.hentStatus
 import no.nav.aap.utbetal.admin.hentUtbetalingsmeldingStatus
 import no.nav.aap.utbetal.admin.hentUtbetalingsmeldinger
-import no.nav.aap.utbetal.admin.hentUtbetalingtidslinjeForSaksnummer
 import no.nav.aap.utbetal.hendelse.kafka.KafkaKonsumentKonfig
 import no.nav.aap.utbetal.hendelse.kafka.KafkaKonsument
 import no.nav.aap.utbetal.hendelse.konsument.UTBETALING_STATUS_TOPIC
 import no.nav.aap.utbetal.hendelse.konsument.UtbetalingStatusKonsument
-import no.nav.aap.utbetal.migrering.migrerSak
-import no.nav.aap.utbetal.migrering.migrering
 import no.nav.aap.utbetal.server.prosessering.ProsesseringsJobber
-import no.nav.aap.utbetal.server.prosessering.nytt_grensesnitt.SendUtbetalingsmeldingUtfører
-import no.nav.aap.utbetal.simulering.simulering
+import no.nav.aap.utbetal.server.prosessering.SendUtbetalingsmeldingUtfører
 import no.nav.aap.utbetal.simulering.simuleringV2
 import no.nav.aap.utbetal.tilkjentytelse.tilkjentYtelse
 import no.nav.aap.utbetal.trekk.hentTrekkListe
@@ -118,16 +112,10 @@ internal fun Application.server(dbConfig: DbConfig, authConfig: AuthorizationRou
             apiRouting {
                 tilkjentYtelse(dataSource, prometheus, authConfig)
                 hent(dataSource, prometheus, authConfig)
-                simulering(dataSource, prometheus, authConfig)
                 motorApi(dataSource, påkrevdeRollerMotor)
                 hentTrekkListe(dataSource, prometheus, authConfig)
                 hentTrekkListeAlle(dataSource, prometheus, authConfig)
-                hentStatus(dataSource, prometheus)
-                hentMigreringStatus(dataSource, prometheus)
-                hentUtbetalingtidslinjeForSaksnummer(dataSource, prometheus)
                 simuleringV2(dataSource, prometheus, authConfig)
-                migrering(dataSource, prometheus)
-                migrerSak(dataSource, prometheus)
                 hentUtbetalingsmeldingStatus(dataSource, prometheus)
                 hentUtbetalingsmeldinger(dataSource, prometheus)
             }
