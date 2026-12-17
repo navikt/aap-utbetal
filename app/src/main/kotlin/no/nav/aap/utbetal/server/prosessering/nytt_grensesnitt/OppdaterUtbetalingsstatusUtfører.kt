@@ -70,7 +70,7 @@ class OppdaterUtbetalingsstatusUtfører(
 
     companion object: Jobb {
         override fun konstruer(connection: DBConnection): JobbUtfører {
-            return SendSlettAvventPeriodeUtfører(connection)
+            return OppdaterUtbetalingsstatusUtfører(connection)
         }
 
         override fun type(): String {
