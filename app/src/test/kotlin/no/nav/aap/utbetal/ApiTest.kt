@@ -23,7 +23,7 @@ import no.nav.aap.utbetal.kodeverk.UtbetalingsmeldingType
 import no.nav.aap.utbetal.server.DbConfig
 import no.nav.aap.utbetal.server.initDatasource
 import no.nav.aap.utbetal.server.prosessering.ProsesseringsJobber
-import no.nav.aap.utbetal.server.prosessering.nytt_grensesnitt.SendUtbetalingsmeldingUtfører
+import no.nav.aap.utbetal.server.prosessering.SendUtbetalingsmeldingUtfører
 import no.nav.aap.utbetal.server.server
 import no.nav.aap.utbetal.test.FakeUtbetalingsmeldingSender
 import no.nav.aap.utbetal.test.Fakes
@@ -480,7 +480,7 @@ class ApiTest {
 
     /**
      * Venter på at Motor har prosessert jobbene for nytt grensesnitt
-     * ([no.nav.aap.utbetal.server.prosessering.nytt_grensesnitt.OpprettUtbetalingsmeldingUtfører] og
+     * ([no.nav.aap.utbetal.server.prosessering.OpprettUtbetalingsmeldingUtfører] og
      * [SendUtbetalingsmeldingUtfører]), bekrefter at status er satt til SENDT, simulerer deretter en
      * OK-kvittering fra Utsjekk direkte mot databasen (i stedet for en ekte Kafka-konsument), og
      * returnerer den utbetalingsmeldingen som ble "sendt" til [fakeUtbetalingsmeldingSender].

@@ -6,7 +6,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 /**
  * Fake-implementasjon av [UtbetalingsmeldingSender] som brukes i tester for å unngå avhengighet til en ekte
  * Kafka-broker. Fanger opp meldinger som ellers ville blitt sendt til topic `aap.utbetaling.v1` via
- * [no.nav.aap.utbetal.server.prosessering.nytt_grensesnitt.SendUtbetalingsmeldingUtfører].
+ * [no.nav.aap.utbetal.server.prosessering.SendUtbetalingsmeldingUtfører].
  *
  * Bruk: overstyr
  * `no.nav.aap.utbetal.server.prosessering.nytt_grensesnitt.SendUtbetalingsmeldingUtfører.Companion.senderFactory`

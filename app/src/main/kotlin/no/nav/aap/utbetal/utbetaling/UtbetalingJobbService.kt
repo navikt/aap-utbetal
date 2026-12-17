@@ -4,15 +4,11 @@ import no.nav.aap.behandlingsflyt.kontrakt.sak.Saksnummer
 import no.nav.aap.komponenter.dbconnect.DBConnection
 import no.nav.aap.motor.FlytJobbRepository
 import no.nav.aap.motor.JobbInput
-import no.nav.aap.motor.Prioritet
 import no.nav.aap.utbetal.kodeverk.AvventÅrsak
-import no.nav.aap.utbetal.server.prosessering.gammelt_grensesnitt.MigrerSakUtfører
-import no.nav.aap.utbetal.server.prosessering.gammelt_grensesnitt.OpprettUtbetalingUtfører
-import no.nav.aap.utbetal.server.prosessering.gammelt_grensesnitt.OverførTilØkonomiJobbUtfører
-import no.nav.aap.utbetal.server.prosessering.nytt_grensesnitt.OppdaterUtbetalingsstatusUtfører
-import no.nav.aap.utbetal.server.prosessering.nytt_grensesnitt.OpprettUtbetalingsmeldingUtfører
-import no.nav.aap.utbetal.server.prosessering.nytt_grensesnitt.SendSlettAvventPeriodeUtfører
-import no.nav.aap.utbetal.server.prosessering.nytt_grensesnitt.SendUtbetalingsmeldingUtfører
+import no.nav.aap.utbetal.server.prosessering.OppdaterUtbetalingsstatusUtfører
+import no.nav.aap.utbetal.server.prosessering.OpprettUtbetalingsmeldingUtfører
+import no.nav.aap.utbetal.server.prosessering.SendSlettAvventPeriodeUtfører
+import no.nav.aap.utbetal.server.prosessering.SendUtbetalingsmeldingUtfører
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import java.time.LocalDate
@@ -23,43 +19,6 @@ class UtbetalingJobbService(private val connection: DBConnection) {
 
     private val log: Logger = LoggerFactory.getLogger(javaClass)
     private val utsettUtbetalingAntallSekunder = 10L
-
-    fun opprettUtbetalingJobb(sakUtbetalingId: Long, behandlingsreferanse: UUID) {
-        log.info("Oppretter jobb for å overføre utbetaling til økonomi for behandlingsreferanse: $behandlingsreferanse")
-        FlytJobbRepository(connection).leggTil(
-            JobbInput(OpprettUtbetalingUtfører)
-                .forSak(sakUtbetalingId)
-                .medParameter("behandlingsreferanse", behandlingsreferanse.toString())
-        )
-    }
-
-    fun overførUtbetalingJobb(sakUtbetaling: SakUtbetaling, utbetalingId: Long, overførUtbetalingTidspunkt: LocalDateTime? = null) {
-        log.info("Oppretter jobb for å overføre utbetaling til økonomi for utbetalingId: $utbetalingId")
-        val jobbInput = JobbInput(OverførTilØkonomiJobbUtfører)
-            .forSak(sakUtbetaling.id)
-            .medParameter("utbetalingId", utbetalingId.toString())
-        if (overførUtbetalingTidspunkt != null) {
-            jobbInput.medNesteKjøring(overførUtbetalingTidspunkt)
-        }
-        FlytJobbRepository(connection).leggTil(jobbInput)
-    }
-
-    fun migrerSakJobb(sakUtbetalingId: Long, saksnummer: String) {
-        val flytJobbRepo = FlytJobbRepository(connection)
-        log.info("Oppretter jobb for å migrere en sak til nytt utbetalingsgrensesnitt: $saksnummer")
-        val jobbInput = JobbInput(MigrerSakUtfører)
-            .forSak(sakUtbetalingId)
-            .medPrioritet(Prioritet.BAKGRUNN)
-            .medParameter("saksnummer", saksnummer)
-        val finnesJobbPåSakFraFør = flytJobbRepo.hentJobberForSak(sakUtbetalingId).any {it.type() == jobbInput.type()}
-        if (!finnesJobbPåSakFraFør) {
-            flytJobbRepo.leggTil(jobbInput)
-        }
-    }
-
-    //
-    // Jobber for nytt grensesnitt
-    //
 
     fun opprettUtbetalingsmelding(sakUtbetalingId: Long, behandlingsreferanse: UUID) {
         log.info("Oppretter jobb for å opprette utbetalingsmelding, og starte jobb for å sende den til Utsjekk.")

@@ -15,7 +15,6 @@ import no.nav.aap.utbetal.klienter.helved.Simulering
 import no.nav.aap.utbetal.klienter.helved.Simuleringsperiode
 import no.nav.aap.utbetal.klienter.helved.SimulertUtbetaling
 import no.nav.aap.utbetal.klienter.helved.Utbetaling
-import no.nav.aap.utbetal.klienter.helved.UtbetalingStatus
 import no.nav.aap.utbetal.simulering.SimuleringDto
 import java.time.LocalDate
 import java.util.*
@@ -52,9 +51,6 @@ fun Application.helvedUtbetalingFake(
         get("/utbetalinger/{uid}") {
             val utbetalingRef = UUID.fromString(call.parameters["uid"])
             call.respond(status = HttpStatusCode.OK, utbetalinger[utbetalingRef]!!)
-        }
-        get("/utbetalinger/{uid}/status") {
-            call.respond(status = HttpStatusCode.OK, UtbetalingStatus.OK)
         }
         post("/utbetalinger/{uid}/simuler") {
             val utbetalingRef = UUID.fromString(call.parameters["uid"])

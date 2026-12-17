@@ -1,7 +1,5 @@
 package no.nav.aap.utbetal.tilkjentytelse
 
-import io.mockk.every
-import io.mockk.mockk
 import no.nav.aap.behandlingsflyt.kontrakt.sak.Saksnummer
 import no.nav.aap.komponenter.dbconnect.DBConnection
 import no.nav.aap.komponenter.dbconnect.transaction
@@ -12,7 +10,6 @@ import no.nav.aap.komponenter.verdityper.GUnit
 import no.nav.aap.komponenter.verdityper.Prosent
 import no.nav.aap.utbetal.felles.YtelseDetaljer
 import no.nav.aap.utbetal.hendelse.konsument.UtbetalingStatusHendelse
-import no.nav.aap.utbetal.klienter.helved.UtbetalingKlient
 import no.nav.aap.utbetal.kodeverk.Status
 import no.nav.aap.utbetal.kodeverk.UtbetalingsmeldingType
 import no.nav.aap.utbetal.utbetaling.SakUtbetalingRepository
@@ -31,7 +28,6 @@ import kotlin.test.Test
 class TilkjentYtelseServiceTest {
 
     private lateinit var dataSource: TestDataSource
-    private val utbetalingKlient: UtbetalingKlient = mockk<UtbetalingKlient>()
 
     @BeforeEach
     fun setup() {
@@ -98,7 +94,6 @@ class TilkjentYtelseServiceTest {
 
     @Test
     fun `mottak av tilkjent ytelse som ikke har fått OK status på forrige utbetaling skal føre til LOCKED response kode`() {
-        every { utbetalingKlient.hentStatus(any())} returns no.nav.aap.utbetal.klienter.helved.UtbetalingStatus.SENDT_TIL_OPPDRAG
         val saksnummer = Saksnummer("SAK007")
         val behandlingRef1 = UUID.randomUUID()
 

@@ -16,7 +16,7 @@ import no.nav.aap.utbetal.hendelse.kafka.SchemaRegistryKonfig
 import no.nav.aap.utbetal.kodeverk.Status
 import no.nav.aap.utbetal.kodeverk.UtbetalingsmeldingType
 import no.nav.aap.utbetal.server.prosessering.ProsesseringsJobber
-import no.nav.aap.utbetal.server.prosessering.nytt_grensesnitt.OppdaterUtbetalingsstatusUtfører
+import no.nav.aap.utbetal.server.prosessering.OppdaterUtbetalingsstatusUtfører
 import no.nav.aap.utbetal.tilkjentytelse.TilkjentYtelse
 import no.nav.aap.utbetal.tilkjentytelse.TilkjentYtelsePeriode
 import no.nav.aap.utbetal.tilkjentytelse.TilkjentYtelseRepository
