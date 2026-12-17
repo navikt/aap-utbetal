@@ -8,18 +8,21 @@ import no.nav.aap.komponenter.type.Periode
 import no.nav.aap.komponenter.verdityper.Beløp
 import no.nav.aap.komponenter.verdityper.GUnit
 import no.nav.aap.komponenter.verdityper.Prosent
+import no.nav.aap.motor.FlytJobbRepository
+import no.nav.aap.motor.JobbType
 import no.nav.aap.utbetal.felles.YtelseDetaljer
 import no.nav.aap.utbetal.hendelse.kafka.KafkaKonsumentKonfig
 import no.nav.aap.utbetal.hendelse.kafka.SchemaRegistryKonfig
 import no.nav.aap.utbetal.kodeverk.Status
+import no.nav.aap.utbetal.kodeverk.UtbetalingsmeldingType
+import no.nav.aap.utbetal.server.prosessering.ProsesseringsJobber
+import no.nav.aap.utbetal.server.prosessering.nytt_grensesnitt.OppdaterUtbetalingsstatusUtfører
 import no.nav.aap.utbetal.tilkjentytelse.TilkjentYtelse
 import no.nav.aap.utbetal.tilkjentytelse.TilkjentYtelsePeriode
 import no.nav.aap.utbetal.tilkjentytelse.TilkjentYtelseRepository
-import no.nav.aap.utbetal.utbetaling.UtbetalingStatusRepository
 import no.nav.aap.utbetal.utbetaling.SakUtbetalingRepository
 import no.nav.aap.utbetal.utbetaling.Utbetalingsmelding
 import no.nav.aap.utbetal.utbetaling.UtbetalingsmeldingRepository
-import no.nav.aap.utbetal.kodeverk.UtbetalingsmeldingType
 import no.nav.aap.utbetaling.helved.toBase64
 import org.apache.kafka.clients.producer.KafkaProducer
 import org.apache.kafka.clients.producer.ProducerConfig
@@ -45,7 +48,7 @@ import kotlin.time.Duration.Companion.milliseconds
 class UtbetalingStatusKonsumentTest {
 
     @Test
-    fun `Motta en hendelse i konsument`() {
+    fun `Motta en hendelse i konsument og sjekk at oppdater status jobb er opprettet`() {
         val periode = Periode(
             fom = LocalDate.parse("2026-03-02"),
             tom = LocalDate.parse("2026-03-15"),
@@ -85,11 +88,18 @@ class UtbetalingStatusKonsumentTest {
         kafka.stop()
         pollThread.join()
 
-        dataSource.transaction { connection ->
-            val utbetalingStatus = UtbetalingStatusRepository(connection).hent(behandlingRef)
-            assertThat(utbetalingStatus).isNotNull()
-            assertThat(utbetalingStatus?.status).isEqualTo(Status.OK)
+
+        ProsesseringsJobber.alle().forEach { JobbType.leggTil(it) }
+        val jobber = dataSource.transaction { connection ->
+            FlytJobbRepository(connection).hentJobberForSak(sakUtbetalingId)
+
         }
+        assertThat(jobber).hasSize(1)
+        val jobbOpprettet = jobber.first()
+        assertThat(jobbOpprettet.type()).isEqualTo(OppdaterUtbetalingsstatusUtfører.type)
+        assertThat(jobbOpprettet.sakId()).isEqualTo(sakUtbetalingId)
+        assertThat(jobbOpprettet.parameter("referanse")).isEqualTo(behandlingRef.toString())
+        assertThat(jobbOpprettet.parameter("hendelse")).isNotEmpty()
     }
 
     private fun lagreSakUtbetaling(behandlingRef: UUID): Long {

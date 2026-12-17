@@ -5,6 +5,7 @@ import no.nav.aap.utbetal.server.prosessering.gammelt_grensesnitt.MigrerSakUtfø
 import no.nav.aap.utbetal.server.prosessering.gammelt_grensesnitt.OpprettUtbetalingUtfører
 import no.nav.aap.utbetal.server.prosessering.gammelt_grensesnitt.OverførTilØkonomiJobbUtfører
 import no.nav.aap.utbetal.server.prosessering.gammelt_grensesnitt.SjekkKvitteringFraØkonomiUtfører
+import no.nav.aap.utbetal.server.prosessering.nytt_grensesnitt.OppdaterUtbetalingsstatusUtfører
 import no.nav.aap.utbetal.server.prosessering.nytt_grensesnitt.SendSlettAvventPeriodeUtfører
 import no.nav.aap.utbetal.server.prosessering.nytt_grensesnitt.SendUtbetalingsmeldingUtfører
 import no.nav.aap.utbetal.server.prosessering.nytt_grensesnitt.OpprettUtbetalingsmeldingUtfører
@@ -25,6 +26,7 @@ object ProsesseringsJobber {
             SendUtbetalingsmeldingUtfører,
             SendSlettAvventPeriodeUtfører,
             SjekkStatusForUtbetalingerUtfører,
+            OppdaterUtbetalingsstatusUtfører,
         )
     }
 }
