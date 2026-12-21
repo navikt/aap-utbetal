@@ -41,7 +41,7 @@ class SendSlettAvventPeriodeUtfører(private val connection: DBConnection): Jobb
             )
         )
 
-        UtbetalingV2Klient().slettAvventPeriode(UUID.randomUUID(),
+        UtbetalingV2Klient().slettAvventPeriode(referanse,
             SlettAvventUtbetalingMelding(
                 sakId = saksnummer,
                 personident = personIdent,
